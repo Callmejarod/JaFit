@@ -1,8 +1,9 @@
-import { View, Text, StyleSheet, TextInput, Pressable, Alert } from "react-native";
+import { View, Text, Image, StyleSheet, TextInput, Pressable, Alert } from "react-native";
 import { useState } from "react";
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useRouter } from "expo-router";
 import * as SecureStore from "expo-secure-store";
+import { useAuth } from "@/context/AuthContext";
 
 export default function LoginScreen() {
 
@@ -10,6 +11,8 @@ export default function LoginScreen() {
     const [password, setPassword] = useState("");
 
     const [isPasswordSecure, setIsPasswordSecure] = useState(true);
+
+    const { setIsAuthenticated } = useAuth();
 
     const router = useRouter();
 
@@ -39,60 +42,71 @@ export default function LoginScreen() {
 
         await SecureStore.setItemAsync("access_token", data.access_token);
 
+        setIsAuthenticated(true);
+
         router.replace("/(tabs)");
+
         } catch(error) {
             console.error("Login request failed:", error);
             Alert.alert("Connection Error", "Unable to connect to the server.");
         }
 
-
-
     };
-
 
     return (
         <View style={styles.container}>
-            <Text style={styles.appName}>JaFit</Text>
-            <Text style={styles.welcome}>Welcome Back.</Text>
-            <Text style={styles.subheading}>Your fitness journey starts here</Text>
-
-            <TextInput
-            style={styles.input}
-            placeholder="Email"
-            placeholderTextColor="#888888"
-            autoCapitalize="none"
-            keyboardType="email-address"
-            autoComplete="email"
-            value={email}
-            onChangeText={setEmail}
-            />
-
-            <View style={styles.passwordContainer}>
+            <View style={styles.logoContainer}>
+                <Text style={styles.appName}>JaFit</Text>
+                <Image 
+                source={require("../assets/images/jafit-logo.png")}
+                style={styles.logo}
+                resizeMode="contain"
+                />
+            </View>
+            <View style={styles.loginContent}>
+                <Text style={styles.welcome}>Welcome Back.</Text>
+                <Text style={styles.subheading}>Your fitness journey starts here</Text>
+  
                 <TextInput
-                style={[styles.input, styles.passwordInput]}
-                placeholder="Password"
+                style={styles.input}
+                placeholder="Email"
                 placeholderTextColor="#888888"
                 autoCapitalize="none"
-                secureTextEntry={isPasswordSecure}
-                value={password}
-                onChangeText={setPassword}
+                keyboardType="email-address"
+                autoComplete="email"
+                value={email}
+                onChangeText={setEmail}
                 />
 
-                <Pressable
-                style={styles.iconContainer}
-                onPress={() => setIsPasswordSecure(!isPasswordSecure)}
-                >
-                <MaterialCommunityIcons
-                name={isPasswordSecure ? 'eye-off' : 'eye'}
-                size={22}
-                color="#232323"
-                />
-                </Pressable>
+                <View style={styles.passwordContainer}>
+                    <TextInput
+                    style={[styles.input, styles.passwordInput]}
+                    placeholder="Password"
+                    placeholderTextColor="#888888"
+                    autoCapitalize="none"
+                    secureTextEntry={isPasswordSecure}
+                    value={password}
+                    onChangeText={setPassword}
+                    />
+
+                    <Pressable
+                    style={styles.iconContainer}
+                    onPress={() => setIsPasswordSecure(!isPasswordSecure)}
+                    >
+                    <MaterialCommunityIcons
+                    name={isPasswordSecure ? 'eye-off' : 'eye'}
+                    size={22}
+                    color="#232323"
+                    />
+                    </Pressable>
             </View>
 
-            <Pressable style={styles.button} onPress={handleLogin}>
+            <Text style={styles.forgotPassword}>Forgot Password?</Text>
+
+            <Pressable style={styles.buttonLogin} onPress={handleLogin}>
                 <Text style={styles.buttonText}>Log In</Text>
             </Pressable>
+            </View>
         </View>
 
     );
@@ -101,9 +115,8 @@ export default function LoginScreen() {
 const styles = StyleSheet.create({
     container: {
         flex: 1,
-        justifyContent: "center",
-        alignItems: "center",
         backgroundColor: "#FFFFFF",
+        paddingTop: 60,
     },
 
     appName: {
@@ -136,7 +149,7 @@ const styles = StyleSheet.create({
         borderColor: "#D7DECF",
     },
 
-    button: {
+    buttonLogin: {
         backgroundColor: "#375C47",
         width: "85%",
         padding: 15,
@@ -171,7 +184,30 @@ const styles = StyleSheet.create({
         alignItems: "center",
     },
 
+    forgotPassword: {
+        left: 120,
+        top: 5,
+        padding: 10,
+        color: "#375C47"
+    },
 
+    logo: {
+        width: 45,
+        height: 45,
+    },
 
+    logoContainer: {
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 1,
+        marginLeft: 25,
+    },
+
+    loginContent: {
+        justifyContent: "center",
+        alignItems: "center",
+        paddingBottom: 60,
+        top: 180,
+    }
 
 })
