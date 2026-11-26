@@ -1,54 +1,216 @@
-import { View, Text, StyleSheet, Pressable } from "react-native";
-import { Link, useRouter } from "expo-router";
-import { useEffect } from "react";
+import { View, Text, StyleSheet, Pressable, ScrollView } from "react-native";
+import { useEffect, useState } from "react";
+import ProgressBar from "@/components/ProgressBar";
 import { useAuth } from "../../context/AuthContext"
 import * as SecureStore from "expo-secure-store";
 
+// Types
+type User = {
+  username: string;
+  email: string;
+  created_at: string;
+};
+
+type DailySummary = {
+  date: string;
+  calorie_target: number;
+  calories_remaining: number;
+  total_calories: number;
+
+  target_macros: {
+    protein_grams: number;
+    carbohydrate_grams: number;
+    fat_grams: number;
+  };
+
+  total_macros: {
+    total_protein: number;
+    total_carbohydrate: number;
+    total_fat: number;
+  };
+
+  macros_remaining: {
+    protein_remains: number;
+    carbohydrate_remains: number;
+    fat_remains: number;
+  };
+};
 
 export default function HomeScreen() {
 
-  const router = useRouter();
+  const [user, setUser] = useState<User | null>(null);
 
-    const handleLogout = async () => {
-    try {
-      await SecureStore.deleteItemAsync("access_token");
+  const [dailySummary, setDailySummary] = useState<DailySummary | null>(null);
+  const [summaryLoading, setSummaryLoading] = useState(true);
 
-      setIsAuthenticated(false);
+  const { setIsAuthenticated } = useAuth();
 
-      router.replace("/login");
+  const todaysDate: Date = new Date();
 
-      console.log("User successfully logged out!");
+  const todaysDateQuery: string = todaysDate.toLocaleDateString('en-CA');
 
+  const formattedDate: string = todaysDate.toLocaleDateString('en-US', {
+    year: 'numeric',
+    month: 'short',
+    day: 'numeric',
+  }).replace(',', '')
 
-    } catch (error){
-      console.error("Logout Failed:", error);
-    }
-  }
-
-  const { isAuthenticated, isLoading, setIsAuthenticated } = useAuth();
-
+  // Fetch User
   useEffect(() => {
-    console.log("Auth loading:", isLoading);
-    console.log("Authenticated:", isAuthenticated);
-  }, [isAuthenticated, isLoading]) 
+    const fetchUser = async () => {
+    try {
+      const token = await SecureStore.getItemAsync("access_token");
+
+      if (!token) {
+        console.log("No authentication token found.");
+        return;
+      }
+
+      const response = await fetch(`${process.env.EXPO_PUBLIC_API_URL}/users/me`,
+        {
+          headers: {
+            Authorization: `Bearer ${token}`
+          },
+        }
+      );
+
+      if(!response.ok) {
+        throw new Error(`Failed to fetch user: ${response.status}`);
+      }
+
+      const data: User = await response.json();
+
+      setUser(data);
+    } catch (error) {
+      console.error("Error fetching user:", error);
+    }
+  };
+
+  fetchUser();
+}, []);
+
+  // Fetch Dashboard data
+  useEffect(() => {
+    const fetchDailySummary = async () => {
+      try {
+        const token = await SecureStore.getItemAsync("access_token");
+
+        if(!token) {
+          console.log("No authentication token found.");
+          return;
+        }
+
+        const response = await fetch(`${process.env.EXPO_PUBLIC_API_URL}/dashboard/daily?date=${todaysDateQuery}`,
+          {
+            headers: {
+              Authorization: `Bearer ${token}`
+            },
+          }
+        );
+
+        if (!response.ok) {
+          throw new Error(`Failed to fetch daily summar: ${response.status}`);
+        }
+
+        const data: DailySummary = await response.json();
+
+        setDailySummary(data);
+      } catch (error) {
+        console.error("Fetching Summary Data Failed:", error);
+      } finally {
+        setSummaryLoading(false);
+      }
+    };
+
+    fetchDailySummary();
+  }, [todaysDateQuery]);
+
+  // Handle Logout
+  const handleLogout = async () => {
+  try {
+    await SecureStore.deleteItemAsync("access_token");
+
+    setIsAuthenticated(false);
+
+    console.log("User successfully logged out!");
+
+  } catch (error){
+    console.error("Logout Failed:", error);
+  }
+}
+
+const caloriesConsumed = dailySummary?.total_calories ?? 0;
+const calorieTarget = dailySummary?.calorie_target ?? 0;
 
   return (
-    <View style={styles.container}>
-      <Text style={styles.title}>Welcome to Jafit!</Text>
-      <Text>Your fitness journey starts here.</Text>
+    <ScrollView style={styles.container} contentContainerStyle={styles.scrollContent}>
+      <View style={styles.header}>
+        <Text style={styles.greeting}>Welcome Back, {user?.username ?? "Athlete"}!</Text>
+        <Text style={styles.subtitle}>Let&apos;s make today count.</Text>
+        <Text style={styles.date}>Today, {formattedDate}</Text>
+      </View>
 
-      <Link href="/login" asChild>
-        <Pressable
-          style={styles.button}
-          >
-            <Text style={styles.buttonText}>Get Started</Text>
-          </Pressable>
-        </Link>
+      <View style={styles.calorieCard}>
+        <Text style={styles.cardTitle}>Daily Calories</Text>
 
-        <Pressable style={styles.button} onPress={handleLogout}>
-          <Text style={styles.buttonText}>Log Out</Text>
-        </Pressable>
-    </View>
+        {summaryLoading ? (
+          <Text style={styles.cardTitle}>Loading...</Text>
+        ) : dailySummary ? (
+          <>
+          <View style={styles.rowContainer}>
+            <View>
+            <Text style={styles.calorieText}>
+              {Math.round(dailySummary.total_calories)} / {Math.round(dailySummary.calorie_target)}
+            </Text>
+            <Text style={styles.remainingText}>
+                kcal
+            </Text>
+            </View>
+
+            <View>
+            <Text style={styles.calorieText}>
+              {Math.round(dailySummary.calories_remaining)}
+            </Text>
+            <Text style={styles.remainingText}>
+              kcal left
+            </Text>
+            </View>
+          </View>
+
+          <ProgressBar 
+          consumed={caloriesConsumed}
+          target={calorieTarget}
+          color="#375C47"
+          />
+
+          <View style={styles.macrosContainer}>
+            <View style={styles.macroCard}>
+              <Text style={styles.remainingText}>Protein</Text>
+              <Text style={styles.macroText}><Text style={{fontWeight: 'bold'}}>{Math.round(dailySummary.total_macros.total_protein)} g </Text>/ {Math.round(dailySummary.target_macros.protein_grams)}</Text>
+            </View>
+            <View style={styles.macroCard}>
+              <Text style={styles.remainingText}>Carbs</Text>
+              <Text style={styles.macroText}><Text style={{fontWeight: 'bold'}}>{Math.round(dailySummary.total_macros.total_carbohydrate)} g </Text>/ {Math.round(dailySummary.target_macros.carbohydrate_grams)}</Text>
+            </View>
+            <View style={styles.macroCard}>
+              <Text style={styles.remainingText}>Fats</Text>
+              <Text style={styles.macroText}><Text style={{fontWeight: 'bold'}}>{Math.round(dailySummary.total_macros.total_fat)} g </Text>/ {Math.round(dailySummary.target_macros.fat_grams)}</Text>
+            </View>
+            
+
+          </View>
+          </> 
+        ) : (
+          <Text style={styles.remainingText}>
+            Uable to load today&apos;s nutrition data.
+          </Text>
+        )}
+      </View>
+
+      <Pressable style={styles.logoutButton} onPress={handleLogout}>
+        <Text style={styles.logoutText}>Log Out</Text>
+      </Pressable>
+    </ScrollView>
   );
 
 }
@@ -56,28 +218,97 @@ export default function HomeScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    justifyContent: "center",
-    alignItems: "center",
-    backgroundColor: "#FFFFFF",
+    backgroundColor: "#F5F7F3",
+    padding: 5,
   },
 
-  title: {
-    fontSize: 32,
+  scrollContent: {
+    paddingHorizontal: 25,
+    paddingBottom: 30,
+  },
+
+  header: {
+    marginTop: 70,
+    marginBottom: 25,
+  },
+
+  greeting: {
+    fontSize: 28,
     fontWeight: "bold",
-    color: "green",
+    color: "#244733",
   },
 
-  button: {
-    backgroundColor: "green",
-    padding: 15,
-    borderRadius: 10,
+  subtitle: {
+    fontSize: 15,
+    color: "#66776A",
+    marginTop: 5,
+  },
+
+  date: {
     marginTop: 20,
+    fontSize: 15,
+    color: "#253D33"
   },
 
-  buttonText: {
-    color: "white",
+  rowContainer: {
+    flexDirection: "row",
+    justifyContent: "space-between"
+  },
+
+  calorieCard: {
+    flex: 1,
+    padding: 20,
+    marginBottom: 25,
+    backgroundColor: "#E5EBDD",
+    borderRadius: 24,
+  },
+
+  cardTitle: {
     fontSize: 18,
+    fontWeight: "600",
+    color: "#253D33",
+    marginBottom: 15,
+  },
+
+  calorieText: {
+    fontSize: 25,
     fontWeight: "bold",
+    color: "#253D33",
+    paddingRight: 10
+  },
+
+  remainingText: {
+    fontSize: 14,
+    color: "#6B756A"
+  },
+
+  macrosContainer: {
+    marginTop: 20,
+    padding: 10,
+    paddingRight: 30,
+    flexDirection: "row",
+    justifyContent: "space-between"
+  },
+
+  macroCard: {
+    gap: 6,
+  },
+
+  macroText: {
+    fontSize: 16,
+  },
+
+  logoutButton: {
+    backgroundColor: "#244733",
+    padding: 15,
+    borderRadius: 12,
+    alignItems: "center",
+  },
+
+  logoutText: {
+    color: "#FFFFFF",
+    fontSize: 16,
+    fontWeight: "600",
   },
 
 });
