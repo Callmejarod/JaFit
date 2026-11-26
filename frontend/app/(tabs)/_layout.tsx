@@ -1,12 +1,6 @@
-
 import { Tabs } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
-import {
-  View,
-  Text,
-  StyleSheet,
-  Pressable,
-} from "react-native";
+import { View, Text, StyleSheet, Pressable } from "react-native";
 import Animated, {
   useSharedValue,
   useAnimatedStyle,
@@ -30,10 +24,7 @@ const COLORS = {
 };
 
 // Tab icons
-const tabIcons: Record<
-  string,
-  { active: IconName; inactive: IconName }
-> = {
+const tabIcons: Record<string, { active: IconName; inactive: IconName }> = {
   index: {
     active: "home",
     inactive: "home-outline",
@@ -78,20 +69,12 @@ function CustomTabBar({
   useEffect(() => {
     if (barWidth === 0 || tabCount === 0) return;
 
-    const targetPosition =
-      state.index * tabWidth + pillOffset;
+    const targetPosition = state.index * tabWidth + pillOffset;
 
     translateX.value = withTiming(targetPosition, {
       duration: 300,
     });
-  }, [
-    state.index,
-    tabWidth,
-    pillOffset,
-    barWidth,
-    tabCount,
-    translateX,
-  ]);
+  }, [state.index, tabWidth, pillOffset, barWidth, tabCount, translateX]);
 
   // Apply the animated position
   const animatedPillStyle = useAnimatedStyle(() => ({
@@ -114,9 +97,7 @@ function CustomTabBar({
         const newWidth = event.nativeEvent.layout.width;
 
         setBarWidth((previousWidth) =>
-          previousWidth === newWidth
-            ? previousWidth
-            : newWidth
+          previousWidth === newWidth ? previousWidth : newWidth,
         );
       }}
     >
@@ -124,10 +105,7 @@ function CustomTabBar({
       {barWidth > 0 && (
         <Animated.View
           pointerEvents="none"
-          style={[
-            styles.slidingPill,
-            animatedPillStyle,
-          ]}
+          style={[styles.slidingPill, animatedPillStyle]}
         />
       )}
 
@@ -138,9 +116,7 @@ function CustomTabBar({
           const options = descriptors[route.key].options;
 
           const label =
-            typeof options.title === "string"
-              ? options.title
-              : route.name;
+            typeof options.title === "string" ? options.title : route.name;
 
           const icons = tabIcons[route.name];
 
@@ -164,25 +140,12 @@ function CustomTabBar({
               style={styles.tabButton}
             >
               <Ionicons
-                name={
-                  focused
-                    ? icons.active
-                    : icons.inactive
-                }
+                name={focused ? icons.active : icons.inactive}
                 size={23}
-                color={
-                  focused
-                    ? COLORS.background
-                    : COLORS.inactive
-                }
+                color={focused ? COLORS.background : COLORS.inactive}
               />
 
-              <Text
-                style={[
-                  styles.tabText,
-                  focused && styles.activeTabText,
-                ]}
-              >
+              <Text style={[styles.tabText, focused && styles.activeTabText]}>
                 {label}
               </Text>
             </Pressable>

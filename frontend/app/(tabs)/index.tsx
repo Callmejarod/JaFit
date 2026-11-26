@@ -1,7 +1,7 @@
 import { View, Text, StyleSheet, Pressable, ScrollView } from "react-native";
 import { useEffect, useState } from "react";
 import ProgressBar from "@/components/ProgressBar";
-import { useAuth } from "../../context/AuthContext"
+import { useAuth } from "../../context/AuthContext";
 import * as SecureStore from "expo-secure-store";
 
 // Types
@@ -37,6 +37,7 @@ type DailySummary = {
 };
 
 export default function HomeScreen() {
+  const testLinter = "Hello World";
 
   const [user, setUser] = useState<User | null>(null);
 
@@ -47,47 +48,50 @@ export default function HomeScreen() {
 
   const todaysDate: Date = new Date();
 
-  const todaysDateQuery: string = todaysDate.toLocaleDateString('en-CA');
+  const todaysDateQuery: string = todaysDate.toLocaleDateString("en-CA");
 
-  const formattedDate: string = todaysDate.toLocaleDateString('en-US', {
-    year: 'numeric',
-    month: 'short',
-    day: 'numeric',
-  }).replace(',', '')
+  const formattedDate: string = todaysDate
+    .toLocaleDateString("en-US", {
+      year: "numeric",
+      month: "short",
+      day: "numeric",
+    })
+    .replace(",", "");
 
   // Fetch User
   useEffect(() => {
     const fetchUser = async () => {
-    try {
-      const token = await SecureStore.getItemAsync("access_token");
+      try {
+        const token = await SecureStore.getItemAsync("access_token");
 
-      if (!token) {
-        console.log("No authentication token found.");
-        return;
-      }
-
-      const response = await fetch(`${process.env.EXPO_PUBLIC_API_URL}/users/me`,
-        {
-          headers: {
-            Authorization: `Bearer ${token}`
-          },
+        if (!token) {
+          console.log("No authentication token found.");
+          return;
         }
-      );
 
-      if(!response.ok) {
-        throw new Error(`Failed to fetch user: ${response.status}`);
+        const response = await fetch(
+          `${process.env.EXPO_PUBLIC_API_URL}/users/me`,
+          {
+            headers: {
+              Authorization: `Bearer ${token}`,
+            },
+          },
+        );
+
+        if (!response.ok) {
+          throw new Error(`Failed to fetch user: ${response.status}`);
+        }
+
+        const data: User = await response.json();
+
+        setUser(data);
+      } catch (error) {
+        console.error("Error fetching user:", error);
       }
+    };
 
-      const data: User = await response.json();
-
-      setUser(data);
-    } catch (error) {
-      console.error("Error fetching user:", error);
-    }
-  };
-
-  fetchUser();
-}, []);
+    fetchUser();
+  }, []);
 
   // Fetch Dashboard data
   useEffect(() => {
@@ -95,17 +99,18 @@ export default function HomeScreen() {
       try {
         const token = await SecureStore.getItemAsync("access_token");
 
-        if(!token) {
+        if (!token) {
           console.log("No authentication token found.");
           return;
         }
 
-        const response = await fetch(`${process.env.EXPO_PUBLIC_API_URL}/dashboard/daily?date=${todaysDateQuery}`,
+        const response = await fetch(
+          `${process.env.EXPO_PUBLIC_API_URL}/dashboard/daily?date=${todaysDateQuery}`,
           {
             headers: {
-              Authorization: `Bearer ${token}`
+              Authorization: `Bearer ${token}`,
             },
-          }
+          },
         );
 
         if (!response.ok) {
@@ -127,25 +132,29 @@ export default function HomeScreen() {
 
   // Handle Logout
   const handleLogout = async () => {
-  try {
-    await SecureStore.deleteItemAsync("access_token");
+    try {
+      await SecureStore.deleteItemAsync("access_token");
 
-    setIsAuthenticated(false);
+      setIsAuthenticated(false);
 
-    console.log("User successfully logged out!");
+      console.log("User successfully logged out!");
+    } catch (error) {
+      console.error("Logout Failed:", error);
+    }
+  };
 
-  } catch (error){
-    console.error("Logout Failed:", error);
-  }
-}
-
-const caloriesConsumed = dailySummary?.total_calories ?? 0;
-const calorieTarget = dailySummary?.calorie_target ?? 0;
+  const caloriesConsumed = dailySummary?.total_calories ?? 0;
+  const calorieTarget = dailySummary?.calorie_target ?? 0;
 
   return (
-    <ScrollView style={styles.container} contentContainerStyle={styles.scrollContent}>
+    <ScrollView
+      style={styles.container}
+      contentContainerStyle={styles.scrollContent}
+    >
       <View style={styles.header}>
-        <Text style={styles.greeting}>Welcome Back, {user?.username ?? "Athlete"}!</Text>
+        <Text style={styles.greeting}>
+          Welcome Back, {user?.username ?? "Athlete"}!
+        </Text>
         <Text style={styles.subtitle}>Let&apos;s make today count.</Text>
         <Text style={styles.date}>Today, {formattedDate}</Text>
       </View>
@@ -157,49 +166,60 @@ const calorieTarget = dailySummary?.calorie_target ?? 0;
           <Text style={styles.cardTitle}>Loading...</Text>
         ) : dailySummary ? (
           <>
-          <View style={styles.rowContainer}>
-            <View>
-            <Text style={styles.calorieText}>
-              {Math.round(dailySummary.total_calories)} / {Math.round(dailySummary.calorie_target)}
-            </Text>
-            <Text style={styles.remainingText}>
-                kcal
-            </Text>
+            <View style={styles.rowContainer}>
+              <View>
+                <Text style={styles.calorieText}>
+                  {Math.round(dailySummary.total_calories)} /{" "}
+                  {Math.round(dailySummary.calorie_target)}
+                </Text>
+                <Text style={styles.remainingText}>kcal</Text>
+              </View>
+
+              <View>
+                <Text style={styles.calorieText}>
+                  {Math.round(dailySummary.calories_remaining)}
+                </Text>
+                <Text style={styles.remainingText}>kcal left</Text>
+              </View>
             </View>
 
-            <View>
-            <Text style={styles.calorieText}>
-              {Math.round(dailySummary.calories_remaining)}
-            </Text>
-            <Text style={styles.remainingText}>
-              kcal left
-            </Text>
-            </View>
-          </View>
+            <ProgressBar
+              consumed={caloriesConsumed}
+              target={calorieTarget}
+              color="#375C47"
+            />
 
-          <ProgressBar 
-          consumed={caloriesConsumed}
-          target={calorieTarget}
-          color="#375C47"
-          />
-
-          <View style={styles.macrosContainer}>
-            <View style={styles.macroCard}>
-              <Text style={styles.remainingText}>Protein</Text>
-              <Text style={styles.macroText}><Text style={{fontWeight: 'bold'}}>{Math.round(dailySummary.total_macros.total_protein)} g </Text>/ {Math.round(dailySummary.target_macros.protein_grams)}</Text>
+            <View style={styles.macrosContainer}>
+              <View style={styles.macroCard}>
+                <Text style={styles.remainingText}>Protein</Text>
+                <Text style={styles.macroText}>
+                  <Text style={{ fontWeight: "bold" }}>
+                    {Math.round(dailySummary.total_macros.total_protein)} g{" "}
+                  </Text>
+                  / {Math.round(dailySummary.target_macros.protein_grams)}
+                </Text>
+              </View>
+              <View style={styles.macroCard}>
+                <Text style={styles.remainingText}>Carbs</Text>
+                <Text style={styles.macroText}>
+                  <Text style={{ fontWeight: "bold" }}>
+                    {Math.round(dailySummary.total_macros.total_carbohydrate)}{" "}
+                    g{" "}
+                  </Text>
+                  / {Math.round(dailySummary.target_macros.carbohydrate_grams)}
+                </Text>
+              </View>
+              <View style={styles.macroCard}>
+                <Text style={styles.remainingText}>Fats</Text>
+                <Text style={styles.macroText}>
+                  <Text style={{ fontWeight: "bold" }}>
+                    {Math.round(dailySummary.total_macros.total_fat)} g{" "}
+                  </Text>
+                  / {Math.round(dailySummary.target_macros.fat_grams)}
+                </Text>
+              </View>
             </View>
-            <View style={styles.macroCard}>
-              <Text style={styles.remainingText}>Carbs</Text>
-              <Text style={styles.macroText}><Text style={{fontWeight: 'bold'}}>{Math.round(dailySummary.total_macros.total_carbohydrate)} g </Text>/ {Math.round(dailySummary.target_macros.carbohydrate_grams)}</Text>
-            </View>
-            <View style={styles.macroCard}>
-              <Text style={styles.remainingText}>Fats</Text>
-              <Text style={styles.macroText}><Text style={{fontWeight: 'bold'}}>{Math.round(dailySummary.total_macros.total_fat)} g </Text>/ {Math.round(dailySummary.target_macros.fat_grams)}</Text>
-            </View>
-            
-
-          </View>
-          </> 
+          </>
         ) : (
           <Text style={styles.remainingText}>
             Uable to load today&apos;s nutrition data.
@@ -212,7 +232,6 @@ const calorieTarget = dailySummary?.calorie_target ?? 0;
       </Pressable>
     </ScrollView>
   );
-
 }
 
 const styles = StyleSheet.create({
@@ -247,12 +266,12 @@ const styles = StyleSheet.create({
   date: {
     marginTop: 20,
     fontSize: 15,
-    color: "#253D33"
+    color: "#253D33",
   },
 
   rowContainer: {
     flexDirection: "row",
-    justifyContent: "space-between"
+    justifyContent: "space-between",
   },
 
   calorieCard: {
@@ -274,12 +293,12 @@ const styles = StyleSheet.create({
     fontSize: 25,
     fontWeight: "bold",
     color: "#253D33",
-    paddingRight: 10
+    paddingRight: 10,
   },
 
   remainingText: {
     fontSize: 14,
-    color: "#6B756A"
+    color: "#6B756A",
   },
 
   macrosContainer: {
@@ -287,7 +306,7 @@ const styles = StyleSheet.create({
     padding: 10,
     paddingRight: 30,
     flexDirection: "row",
-    justifyContent: "space-between"
+    justifyContent: "space-between",
   },
 
   macroCard: {
@@ -310,5 +329,4 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: "600",
   },
-
 });

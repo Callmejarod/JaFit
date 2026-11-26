@@ -1,7 +1,6 @@
 import { createContext, useContext, useState, useEffect } from "react";
 import * as SecureStore from "expo-secure-store";
 
-
 type AuthContextType = {
   isAuthenticated: boolean;
   isLoading: boolean;
@@ -10,13 +9,11 @@ type AuthContextType = {
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
-export function AuthProvider({children }: { children: React.ReactNode }) {
+export function AuthProvider({ children }: { children: React.ReactNode }) {
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
 
-    const [isAuthenticated, setIsAuthenticated] = useState(false);
-    const [isLoading, setIsLoading] = useState(true);
-    
-    useEffect(() => {
-
+  useEffect(() => {
     const checkAuthentication = async () => {
       try {
         const token = await SecureStore.getItemAsync("access_token");
@@ -32,7 +29,7 @@ export function AuthProvider({children }: { children: React.ReactNode }) {
             headers: {
               Authorization: `Bearer ${token}`,
             },
-          }
+          },
         );
 
         if (response.ok) {
@@ -40,39 +37,36 @@ export function AuthProvider({children }: { children: React.ReactNode }) {
         } else {
           setIsAuthenticated(false);
 
-            if (response.status === 401) {
-                await SecureStore.deleteItemAsync("access_token");
-            }
+          if (response.status === 401) {
+            await SecureStore.deleteItemAsync("access_token");
+          }
         }
-
       } catch (error) {
         console.error("Authentication check failed:", error);
         setIsAuthenticated(false);
-
       } finally {
         setIsLoading(false);
       }
     };
 
     checkAuthentication();
-
   }, []);
 
-    return (
-        <AuthContext.Provider value={{ isAuthenticated, isLoading, setIsAuthenticated}}>
-            {children}
-        </AuthContext.Provider>
-    )
-
-    
+  return (
+    <AuthContext.Provider
+      value={{ isAuthenticated, isLoading, setIsAuthenticated }}
+    >
+      {children}
+    </AuthContext.Provider>
+  );
 }
 
 export function useAuth() {
-    const context = useContext(AuthContext);
+  const context = useContext(AuthContext);
 
-    if (context === undefined) {
-        throw new Error("useAuth must be used inside AuthProvider");
-    }
+  if (context === undefined) {
+    throw new Error("useAuth must be used inside AuthProvider");
+  }
 
-    return context
+  return context;
 }

@@ -1,31 +1,35 @@
-import { DarkTheme, DefaultTheme, ThemeProvider } from '@react-navigation/native';
-import { Stack } from 'expo-router';
-import { StatusBar } from 'expo-status-bar';
-import 'react-native-reanimated';
-import { AuthProvider, useAuth } from '@/context/AuthContext';
-import { useColorScheme } from '@/hooks/use-color-scheme';
-import { ActivityIndicator, View } from 'react-native';
+import {
+  DarkTheme,
+  DefaultTheme,
+  ThemeProvider,
+} from "@react-navigation/native";
+import { Stack } from "expo-router";
+import { StatusBar } from "expo-status-bar";
+import "react-native-reanimated";
+import { AuthProvider, useAuth } from "@/context/AuthContext";
+import { useColorScheme } from "@/hooks/use-color-scheme";
+import { ActivityIndicator, View } from "react-native";
 
 export const unstable_settings = {
-  anchor: '(tabs)',
+  anchor: "(tabs)",
 };
 
 function RootNavigator() {
-  const { isAuthenticated, isLoading} = useAuth();
+  const { isAuthenticated, isLoading } = useAuth();
 
   if (isLoading) {
     return (
       <View
         style={{
           flex: 1,
-          justifyContent: 'center',
-          alignItems: 'center',
-          backgroundColor: '#00000',
+          justifyContent: "center",
+          alignItems: "center",
+          backgroundColor: "#00000",
         }}
-        >
-          <ActivityIndicator size="large" color="375C47"/>
-        </View>
-    )
+      >
+        <ActivityIndicator size="large" color="375C47" />
+      </View>
+    );
   }
 
   return (
@@ -35,15 +39,15 @@ function RootNavigator() {
       </Stack.Protected>
 
       <Stack.Protected guard={!isAuthenticated}>
-        <Stack.Screen name="login" options={{ headerShown: false }} /> 
+        <Stack.Screen name="login" options={{ headerShown: false }} />
       </Stack.Protected>
 
       <Stack.Screen
         name="modal"
-        options={{presentation: 'modal', title: 'Modal' }}
-        />
+        options={{ presentation: "modal", title: "Modal" }}
+      />
     </Stack>
-  )
+  );
 }
 
 export default function RootLayout() {
@@ -51,7 +55,7 @@ export default function RootLayout() {
 
   return (
     <AuthProvider>
-      <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
+      <ThemeProvider value={colorScheme === "dark" ? DarkTheme : DefaultTheme}>
         <RootNavigator />
         <StatusBar style="auto" />
       </ThemeProvider>
