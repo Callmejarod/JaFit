@@ -37,7 +37,6 @@ type DailySummary = {
 };
 
 export default function HomeScreen() {
-  const testLinter = "Hello World";
 
   const [user, setUser] = useState<User | null>(null);
 
@@ -198,6 +197,11 @@ export default function HomeScreen() {
                   </Text>
                   / {Math.round(dailySummary.target_macros.protein_grams)}
                 </Text>
+                <ProgressBar 
+                consumed={Math.round(dailySummary.total_macros.total_protein)}
+                target={Math.round(dailySummary.target_macros.protein_grams)}
+                color="#537859"
+                />
               </View>
               <View style={styles.macroCard}>
                 <Text style={styles.remainingText}>Carbs</Text>
@@ -208,6 +212,11 @@ export default function HomeScreen() {
                   </Text>
                   / {Math.round(dailySummary.target_macros.carbohydrate_grams)}
                 </Text>
+                <ProgressBar 
+                consumed={Math.round(dailySummary.total_macros.total_carbohydrate)}
+                target={Math.round(dailySummary.target_macros.carbohydrate_grams)}
+                color="#A99566"
+                />
               </View>
               <View style={styles.macroCard}>
                 <Text style={styles.remainingText}>Fats</Text>
@@ -217,6 +226,11 @@ export default function HomeScreen() {
                   </Text>
                   / {Math.round(dailySummary.target_macros.fat_grams)}
                 </Text>
+                <ProgressBar 
+                consumed={Math.round(dailySummary.total_macros.total_fat)}
+                target={Math.round(dailySummary.target_macros.fat_grams)}
+                color="#8E9F8A"
+                />
               </View>
             </View>
           </>
