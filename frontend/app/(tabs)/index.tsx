@@ -1,5 +1,6 @@
 import { View, Text, StyleSheet, Pressable, ScrollView } from "react-native";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
+import { useFocusEffect } from "expo-router";
 import ProgressBar from "@/components/ProgressBar";
 import { useAuth } from "../../context/AuthContext";
 import * as SecureStore from "expo-secure-store";
@@ -93,41 +94,54 @@ export default function HomeScreen() {
   }, []);
 
   // Fetch Dashboard data
-  useEffect(() => {
-    const fetchDailySummary = async () => {
-      try {
-        const token = await SecureStore.getItemAsync("access_token");
+  useFocusEffect(
+    useCallback(() => {
+      let isActive = true;
 
-        if (!token) {
-          console.log("No authentication token found.");
-          return;
-        }
+      const fetchDailySummary = async () => {
+        try {
+          const token = await SecureStore.getItemAsync("access_token");
 
-        const response = await fetch(
-          `${process.env.EXPO_PUBLIC_API_URL}/dashboard/daily?date=${todaysDateQuery}`,
-          {
-            headers: {
-              Authorization: `Bearer ${token}`,
+          if (!token) {
+            console.log("No authentication token found.");
+            return;
+          }
+
+          const response = await fetch(
+            `${process.env.EXPO_PUBLIC_API_URL}/dashboard/daily?date=${todaysDateQuery}`,
+            {
+              headers: {
+                Authorization: `Bearer ${token}`,
+              },
             },
-          },
-        );
+          );
 
-        if (!response.ok) {
-          throw new Error(`Failed to fetch daily summar: ${response.status}`);
+          if (!response.ok) {
+            throw new Error(`Failed to fetch daily summary: ${response.status}`);
+          }
+
+          const data: DailySummary = await response.json();
+
+          if (isActive) {
+            setDailySummary(data);
+          }
+
+        } catch (error) {
+          console.error("Fetching Summary Data Failed:", error);
+        } finally {
+          if (isActive){
+            setSummaryLoading(false);
+          }
         }
+      };
 
-        const data: DailySummary = await response.json();
+      fetchDailySummary();
 
-        setDailySummary(data);
-      } catch (error) {
-        console.error("Fetching Summary Data Failed:", error);
-      } finally {
-        setSummaryLoading(false);
-      }
-    };
-
-    fetchDailySummary();
-  }, [todaysDateQuery]);
+      return () => {
+        isActive = false;
+      };
+    }, [todaysDateQuery]),
+    );
 
   // Handle Logout
   const handleLogout = async () => {
@@ -236,7 +250,7 @@ export default function HomeScreen() {
           </>
         ) : (
           <Text style={styles.remainingText}>
-            Uable to load today&apos;s nutrition data.
+            Unable to load today&apos;s nutrition data.
           </Text>
         )}
       </View>
