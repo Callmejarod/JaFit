@@ -38,6 +38,28 @@ def get_meals(current_user: str = Depends(get_current_user)):
 
     return cleaned_meals
 
+@router.get("/date")
+def get_meals_date(
+    date: date = Query(), current_user: str = Depends(get_current_user)
+    ):
+
+    meals = meals_collection.find(
+        {
+            "user_email": current_user, "date": date.isoformat()
+        }
+    )
+
+    if meals is None:
+        raise HTTPException(status_code=404, detail="Meal not found")
+
+    cleaned_meals = []
+    for meal in meals:
+        meal["_id"] = str(meal["_id"])
+        cleaned_meals.append(meal)
+
+    return cleaned_meals
+
+
 
 @router.get("/summary")
 def get_daily_summary(
