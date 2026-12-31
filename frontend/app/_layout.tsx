@@ -42,6 +42,16 @@ function RootNavigator() {
         <Stack.Screen name="login" options={{ headerShown: false }} />
       </Stack.Protected>
 
+      <Stack.Protected guard={isAuthenticated}>
+        <Stack.Screen
+          name="add-meal"
+          options={{
+            headerShown: false,
+            presentation: "modal",
+          }}
+        />
+      </Stack.Protected>
+
       <Stack.Screen
         name="modal"
         options={{ presentation: "modal", title: "Modal" }}

@@ -38,7 +38,6 @@ type DailySummary = {
 };
 
 export default function HomeScreen() {
-
   const [user, setUser] = useState<User | null>(null);
 
   const [dailySummary, setDailySummary] = useState<DailySummary | null>(null);
@@ -117,7 +116,9 @@ export default function HomeScreen() {
           );
 
           if (!response.ok) {
-            throw new Error(`Failed to fetch daily summary: ${response.status}`);
+            throw new Error(
+              `Failed to fetch daily summary: ${response.status}`,
+            );
           }
 
           const data: DailySummary = await response.json();
@@ -125,11 +126,10 @@ export default function HomeScreen() {
           if (isActive) {
             setDailySummary(data);
           }
-
         } catch (error) {
           console.error("Fetching Summary Data Failed:", error);
         } finally {
-          if (isActive){
+          if (isActive) {
             setSummaryLoading(false);
           }
         }
@@ -141,7 +141,7 @@ export default function HomeScreen() {
         isActive = false;
       };
     }, [todaysDateQuery]),
-    );
+  );
 
   // Handle Logout
   const handleLogout = async () => {
@@ -211,10 +211,10 @@ export default function HomeScreen() {
                   </Text>
                   / {Math.round(dailySummary.target_macros.protein_grams)}
                 </Text>
-                <ProgressBar 
-                consumed={Math.round(dailySummary.total_macros.total_protein)}
-                target={Math.round(dailySummary.target_macros.protein_grams)}
-                color="#537859"
+                <ProgressBar
+                  consumed={Math.round(dailySummary.total_macros.total_protein)}
+                  target={Math.round(dailySummary.target_macros.protein_grams)}
+                  color="#537859"
                 />
               </View>
               <View style={styles.macroCard}>
@@ -226,10 +226,14 @@ export default function HomeScreen() {
                   </Text>
                   / {Math.round(dailySummary.target_macros.carbohydrate_grams)}
                 </Text>
-                <ProgressBar 
-                consumed={Math.round(dailySummary.total_macros.total_carbohydrate)}
-                target={Math.round(dailySummary.target_macros.carbohydrate_grams)}
-                color="#A99566"
+                <ProgressBar
+                  consumed={Math.round(
+                    dailySummary.total_macros.total_carbohydrate,
+                  )}
+                  target={Math.round(
+                    dailySummary.target_macros.carbohydrate_grams,
+                  )}
+                  color="#A99566"
                 />
               </View>
               <View style={styles.macroCard}>
@@ -240,10 +244,10 @@ export default function HomeScreen() {
                   </Text>
                   / {Math.round(dailySummary.target_macros.fat_grams)}
                 </Text>
-                <ProgressBar 
-                consumed={Math.round(dailySummary.total_macros.total_fat)}
-                target={Math.round(dailySummary.target_macros.fat_grams)}
-                color="#8E9F8A"
+                <ProgressBar
+                  consumed={Math.round(dailySummary.total_macros.total_fat)}
+                  target={Math.round(dailySummary.target_macros.fat_grams)}
+                  color="#8E9F8A"
                 />
               </View>
             </View>

@@ -1,11 +1,12 @@
 import { useCallback, useState } from "react";
 import { View, Text, ScrollView, StyleSheet } from "react-native";
 import * as SecureStore from "expo-secure-store";
-import { useFocusEffect } from "expo-router";
+import { useFocusEffect, useRouter } from "expo-router";
 import MealCard, { type Meal } from "@/components/MealCard";
 import DailyNutritionCard from "@/components/DailyNutritionCard";
 import { Pressable } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
+
 
 export default function FoodScreen() {
   const [meals, setMeals] = useState<Meal[]>([]);
@@ -32,6 +33,8 @@ export default function FoodScreen() {
       return newDate;
     });
   };
+
+  const router = useRouter();
 
   // Fetch Meals
   useFocusEffect(
@@ -132,6 +135,30 @@ export default function FoodScreen() {
       {!mealsLoading && !mealsError && (
         <DailyNutritionCard meals={filteredMeals} />
       )}
+
+      {/* Add Meal Button */}
+      <Pressable
+        style={styles.addMealButton}
+        onPress={() =>
+          router.push({
+            pathname: "/add-meal",
+            params: {
+              date: selectedDateQuery,
+            },
+          })
+        }
+        accessibilityRole="button"
+        >
+        <Ionicons
+          name="add-circle-outline"
+          size={24}
+          color="#FFFFFF"
+        />
+
+        <Text style={styles.addMealButtonText}>
+          Add Meal
+        </Text>
+      </Pressable>
 
       {/* Meals Section */}
       <View style={styles.sectionHeader}>
@@ -256,5 +283,22 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: "600",
     color: "#244733",
+  },
+
+  addMealButton: {
+    backgroundColor: "#375C47",
+    flexDirection: "row",
+    justifyContent: "center",
+    alignItems: "center",
+    padding: 15,
+    borderRadius: 16,
+    gap: 8,
+    marginBottom: 25,
+  },
+  
+  addMealButtonText: {
+    fontSize: 16,
+    fontWeight: "600",
+    color: "#FFFFFF",
   },
 });
